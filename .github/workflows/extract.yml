@@ -1,0 +1,39 @@
+
+name: Extract Campus OS ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q campus-os-deployment-prep.zip -d extracted
+
+          ROOT=$(find extracted -name package.json -printf '%h\n' | head -n 1)
+
+          if [ -z "$ROOT" ]; then
+            echo "package.json not found"
+            exit 1
+          fi
+
+          cp -a "$ROOT"/. .
+          rm -rf extracted
+
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Extract Campus OS deployment files" || echo "Nothing to commit"
+          git push
+          
