@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: campus-os-web
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_TRUST_HOST
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: FACE_ENCRYPTION_KEY
+        sync: false
+      - key: FACE_SERVICE_URL
+        sync: false
+      - key: FACE_SERVICE_TOKEN
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_ACADEMIC_BUCKET
+        value: campus-academic-files
+      - key: SUPABASE_PHOTO_BUCKET
+        value: campus-photo-attendance
+
+  - type: web
+    name: campus-os-face
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./services/face-attendance/Dockerfile
+    dockerContext: ./services/face-attendance
+    healthCheckPath: /health
+    envVars:
+      - key: FACE_SERVICE_TOKEN
+        sync: false

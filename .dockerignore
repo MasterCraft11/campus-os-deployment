@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.env
+.env.*
+*.db
+*.db-journal
+storage
+services/face-attendance/storage
+services/face-attendance/demo-data
+services/face-attendance/models
+.venv
+venv
+__pycache__
+*.pyc
+playwright-report
+test-results

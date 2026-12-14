@@ -1,0 +1,165 @@
+@import "tailwindcss";
+
+:root {
+  /* Core Surfaces */
+  --bg-light: #fdfdfd;
+  --bg-white: #ffffff;
+  --bg-dark: #0d0d0d;
+  --bg-dark-elevated: #131313;
+  --bg-dark-btn: #565f6e;
+
+  /* Primary Accents (extracted from reference images) */
+  --accent-red: #ee3834;
+  --accent-red-bright: #fa4654;
+  --accent-red-marker: #f4382f;
+  --accent-red-hover: #e44543;
+
+  --accent-blue: #6795ff;
+  --accent-blue-royal: #3051a1;
+  --accent-blue-card: #304fbb;
+  --accent-blue-bright: #2976fc;
+  --accent-blue-stripe: #3a5dae;
+
+  /* Deep Blue Section (recolored from reference deep green #051E0F / #006734) */
+  --bg-deep-blue: #071a3b;
+  --bg-deep-blue-stripe: #0e336b;
+
+  /* Ink & Borders */
+  --text-primary-light: #0d0d0d;
+  --text-muted-light: #6b7280;
+  --text-primary-dark: #ffffff;
+  --text-muted-dark: #9ca3af;
+  --border-light: rgba(13, 13, 13, 0.14);
+  --border-dark: rgba(255, 255, 255, 0.14);
+
+  /* Textures */
+  --dot-grid-light: rgba(13, 13, 13, 0.14);
+  --dot-grid-dark: rgba(255, 255, 255, 0.1);
+
+  /* shadcn/ui semantic variables (sharp 0px radius) */
+  --background: #fdfdfd;
+  --foreground: #0d0d0d;
+  --card: #ffffff;
+  --card-foreground: #0d0d0d;
+  --primary: #0d0d0d;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #0d0d0d;
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+  --accent: #ee3834;
+  --accent-foreground: #ffffff;
+  --destructive: #ee3834;
+  --destructive-foreground: #ffffff;
+  --border: rgba(13, 13, 13, 0.14);
+  --input: rgba(13, 13, 13, 0.22);
+  --ring: #2976fc;
+  --radius: 0px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-red: var(--accent-red);
+  --color-brand-red-hover: var(--accent-red-hover);
+  --color-brand-red-marker: var(--accent-red-marker);
+  --color-brand-blue: var(--accent-blue);
+  --color-brand-blue-royal: var(--accent-blue-royal);
+  --color-brand-blue-bright: var(--accent-blue-bright);
+  --color-brand-deep-blue: var(--bg-deep-blue);
+
+  --font-display: var(--font-chakra-petch), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+}
+
+* {
+  border-radius: 0px;
+}
+
+html,
+body {
+  background-color: var(--bg-light);
+  color: var(--text-primary-light);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Dot-grid surface textures */
+.bg-dot-grid-light {
+  background-color: var(--bg-light);
+  background-image: radial-gradient(var(--dot-grid-light) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-dot-grid-dark {
+  background-color: var(--bg-dark);
+  background-image: radial-gradient(var(--dot-grid-dark) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-dot-grid-red {
+  background-color: var(--accent-red);
+  background-image: radial-gradient(rgba(13, 13, 13, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-stripes-deep-blue {
+  background-color: var(--bg-deep-blue);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--bg-deep-blue) 0px,
+    var(--bg-deep-blue) 28px,
+    var(--bg-deep-blue-stripe) 28px,
+    var(--bg-deep-blue-stripe) 42px
+  );
+}
+
+.bg-stripes-diagonal-blue {
+  background-image: repeating-linear-gradient(
+    -35deg,
+    transparent,
+    transparent 12px,
+    rgba(48, 81, 161, 0.25) 12px,
+    rgba(48, 81, 161, 0.25) 20px
+  );
+}
+
+/* Readable Mode accessibility overrides */
+html.readable-mode {
+  font-size: 18px;
+}
+
+html.readable-mode .bg-dot-grid-light,
+html.readable-mode .bg-dot-grid-dark,
+html.readable-mode .bg-dot-grid-red,
+html.readable-mode .bg-stripes-deep-blue,
+html.readable-mode .bg-stripes-diagonal-blue {
+  background-image: none;
+}
+
+html.readable-mode .font-display {
+  font-family: var(--font-sans);
+  text-transform: none;
+  letter-spacing: normal;
+}

@@ -1,0 +1,372 @@
+// CampusOS Prisma Schema
+// Swap provider to "postgresql" and update DATABASE_URL for production Postgres.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+  ADMIN
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum SubmissionStatus {
+  PENDING
+  SUBMITTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  identifier   String   @unique // Roll number or Employee ID (e.g., 1MS22CS001, FAC01, ADM01)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  taughtCourses    Course[]               @relation("FacultyCourses")
+  enrollments      Enrollment[]
+  attendanceLogs   AttendanceRecord[]     @relation("StudentAttendance")
+  markedAttendance AttendanceRecord[]     @relation("FacultyMarkedAttendance")
+  createdTasks     Assignment[]
+  submissions      AssignmentSubmission[]
+  announcements    Announcement[]
+  courseNotes      CourseNote[]
+
+  // Additive photo-attendance back-relations (create no database columns on User)
+  photoAttendanceSessions AttendanceSession[]   @relation("FacultyPhotoSessions")
+  faceProfiles            FaceProfile[]         @relation("StudentFaceProfiles")
+  enrolledFaceProfiles    FaceProfile[]         @relation("AdminEnrolledFaceProfiles")
+  photoCandidates         AttendanceCandidate[] @relation("StudentPhotoCandidates")
+  reviewedCandidates      AttendanceCandidate[] @relation("FacultyReviewedCandidates")
+  attendanceAuditLogs     AttendanceAuditLog[]  @relation("ActorAttendanceAuditLogs")
+
+  // Additive coding-assignments back-relation (creates no database column on User)
+  codingSubmissions       CodingSubmission[]    @relation("StudentCodingSubmissions")
+
+  @@index([role])
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  semester  Int      @default(5)
+  facultyId String
+  createdAt DateTime @default(now())
+
+  faculty       User               @relation("FacultyCourses", fields: [facultyId], references: [id], onDelete: Cascade)
+  enrollments   Enrollment[]
+  attendance    AttendanceRecord[]
+  assignments   Assignment[]
+  exams         Exam[]
+  announcements Announcement[]
+  courseNotes   CourseNote[]
+
+  // Additive photo-attendance back-relation (creates no database column on Course)
+  photoAttendanceSessions AttendanceSession[]
+
+  @@index([facultyId])
+}
+
+model Enrollment {
+  id        String   @id @default(cuid())
+  studentId String
+  courseId  String
+  createdAt DateTime @default(now())
+
+  student User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  studentId  String
+  courseId   String
+  date       DateTime
+  status     AttendanceStatus
+  markedById String
+  createdAt  DateTime         @default(now())
+
+  student  User   @relation("StudentAttendance", fields: [studentId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  markedBy User   @relation("FacultyMarkedAttendance", fields: [markedById], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId, date])
+  @@index([studentId, courseId])
+}
+
+model Assignment {
+  id             String   @id @default(cuid())
+  courseId       String
+  title          String
+  description    String
+  dueDate        DateTime
+  createdById    String
+  attachmentName String?
+  attachmentMime String?
+  attachmentKey  String?
+  createdAt      DateTime @default(now())
+
+  course      Course                 @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   User                   @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  submissions AssignmentSubmission[]
+
+  // Additive coding-assignment back-relations (create no database columns on Assignment)
+  codingConfig      CodingAssignmentConfig?
+  codingSubmissions CodingSubmission[]
+
+  @@index([courseId, dueDate])
+}
+
+model AssignmentSubmission {
+  id           String           @id @default(cuid())
+  assignmentId String
+  studentId    String
+  status       SubmissionStatus @default(PENDING)
+  submittedAt  DateTime?
+
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@index([studentId])
+}
+
+model Exam {
+  id        String   @id @default(cuid())
+  courseId  String
+  title     String
+  examDate  DateTime
+  venue     String
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, examDate])
+}
+
+model Announcement {
+  id             String   @id @default(cuid())
+  title          String
+  body           String
+  courseId       String?  // Null indicates campus-wide announcement
+  authorId       String
+  attachmentName String?
+  attachmentMime String?
+  attachmentKey  String?
+  createdAt      DateTime @default(now())
+
+  course Course? @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  author User    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+}
+
+model CourseNote {
+  id             String   @id @default(cuid())
+  courseId       String
+  authorId       String
+  title          String
+  content        String
+  attachmentName String?
+  attachmentMime String?
+  attachmentKey  String?
+  createdAt      DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, createdAt])
+  @@index([authorId, createdAt])
+}
+
+// ============================================================================
+// AI Photo-Based Attendance (Additive Staging, Biometric Metadata & Audit Log)
+// ============================================================================
+
+enum PhotoSessionStatus {
+  DRAFT
+  PROCESSING
+  IN_REVIEW
+  COMMITTED
+  CANCELLED
+}
+
+enum CaptureKind {
+  PHOTO
+  VIDEO_FRAME
+}
+
+enum CandidateStatus {
+  LIKELY
+  NEEDS_REVIEW
+  UNKNOWN
+  CONFIRMED
+  REJECTED
+}
+
+model AttendanceSession {
+  id          String             @id @default(cuid())
+  courseId    String
+  facultyId   String
+  date        DateTime
+  status      PhotoSessionStatus @default(DRAFT)
+  createdAt   DateTime           @default(now())
+  committedAt DateTime?
+
+  // Cascade: staging sessions belong exclusively to their Course and owning Faculty
+  course     Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  faculty    User                  @relation("FacultyPhotoSessions", fields: [facultyId], references: [id], onDelete: Cascade)
+  captures   AttendanceCapture[]
+  candidates AttendanceCandidate[]
+  auditLogs  AttendanceAuditLog[]
+
+  // Index courseId+date for session lookup & conflict checks; facultyId+status for active review queues
+  @@index([courseId, date])
+  @@index([facultyId, status])
+}
+
+model AttendanceCapture {
+  id        String      @id @default(cuid())
+  sessionId String
+  kind      CaptureKind @default(PHOTO)
+  width     Int
+  height    Int
+  createdAt DateTime    @default(now())
+  purgedAt  DateTime?   // Raw classroom image is deleted immediately after AI processing; no file path stored
+
+  // Cascade: capture metadata has no meaning independent of its AttendanceSession
+  session    AttendanceSession     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  candidates AttendanceCandidate[]
+
+  // Index sessionId to list captures and verify raw photo purge status per session
+  @@index([sessionId])
+}
+
+model FaceProfile {
+  id                 String    @id @default(cuid())
+  studentId          String
+  modelName          String
+  modelVersion       String
+  embeddingEncrypted String    // Encrypted serialized embedding; String stays portable between SQLite & Postgres
+  consentAt          DateTime
+  enrolledById       String
+  createdAt          DateTime  @default(now())
+  revokedAt          DateTime?
+
+  // Cascade on student: removing a student deletes their biometric data.
+  // Restrict on enrolledBy: preserves admin accountability for recorded biometric consent.
+  student    User @relation("StudentFaceProfiles", fields: [studentId], references: [id], onDelete: Cascade)
+  enrolledBy User @relation("AdminEnrolledFaceProfiles", fields: [enrolledById], references: [id], onDelete: Restrict)
+
+  // Index studentId+revokedAt to fetch active profiles; enrolledById for admin enrollment audits
+  @@index([studentId, revokedAt])
+  @@index([enrolledById])
+}
+
+model AttendanceCandidate {
+  id           String          @id @default(cuid())
+  sessionId    String
+  captureId    String
+  studentId    String?         // Nullable for UNKNOWN faces
+  bbox         String          // JSON string: { x, y, width, height }
+  confidence   Float
+  status       CandidateStatus @default(NEEDS_REVIEW)
+  reviewedById String?
+  reviewedAt   DateTime?
+  cropPurgedAt DateTime?       // Face crop is purged once faculty finishes session review
+
+  // Cascade on session/capture: staged candidates are scoped to their session & capture.
+  // SetNull on student/reviewedBy: keeps historical detection & review metadata if a user is later removed.
+  session    AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  capture    AttendanceCapture @relation(fields: [captureId], references: [id], onDelete: Cascade)
+  student    User?             @relation("StudentPhotoCandidates", fields: [studentId], references: [id], onDelete: SetNull)
+  reviewedBy User?             @relation("FacultyReviewedCandidates", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  // Index sessionId+status for faculty review queues; captureId & studentId for deduplication and crop purges
+  @@index([sessionId, status])
+  @@index([captureId])
+  @@index([studentId])
+}
+
+model AttendanceAuditLog {
+  id        String   @id @default(cuid())
+  sessionId String?
+  actorId   String
+  action    String
+  detail    String   // JSON string containing non-image metadata (e.g. overwrite decisions, purge counts)
+  createdAt DateTime @default(now())
+
+  // SetNull on session: audit log entries persist even if a staging session is removed.
+  // Restrict on actor: preserves accountability for every biometric/attendance audit action.
+  session AttendanceSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  actor   User               @relation("ActorAttendanceAuditLogs", fields: [actorId], references: [id], onDelete: Restrict)
+
+  // Index sessionId+createdAt and actorId+createdAt for admin audit trail queries
+  @@index([sessionId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+// ============================================================================
+// Browser-Executed Coding Assignments (Strictly Additive Tables)
+// ============================================================================
+
+enum CodingLanguage {
+  PYTHON
+}
+
+model CodingAssignmentConfig {
+  id           String         @id @default(cuid())
+  assignmentId String         @unique
+  language     CodingLanguage @default(PYTHON)
+  starterCode  String
+  sampleTests  String         // JSON string: Array<{ name, stdin, expectedStdout }>
+  hiddenTests  String         // JSON string: Array<{ name, stdin, expectedStdout }> — never sent to students
+  timeLimitMs  Int            @default(5000)
+  createdAt    DateTime       @default(now())
+
+  // Cascade: deleting the parent Assignment removes its coding configuration cleanly.
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+
+  @@index([language])
+}
+
+model CodingSubmission {
+  id             String         @id @default(cuid())
+  assignmentId   String
+  studentId      String
+  code           String         // Plain-text source code, validated <= 50 KB UTF-8
+  language       CodingLanguage @default(PYTHON)
+  clientResults  String?        // JSON string reported by student's browser; always treated as UNVERIFIED
+  teacherResults String?        // JSON string saved by faculty after re-running tests in teacher's browser
+  teacherRunAt   DateTime?
+  submittedAt    DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  // Cascade: deleting an Assignment or Student removes associated code submissions.
+  assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student    User       @relation("StudentCodingSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+
+  // One submission row per student per coding assignment; resubmitting before deadline replaces it.
+  @@unique([assignmentId, studentId])
+  // Index studentId for student lookup; assignmentId+updatedAt for faculty review lists.
+  @@index([studentId])
+  @@index([assignmentId, updatedAt])
+}
